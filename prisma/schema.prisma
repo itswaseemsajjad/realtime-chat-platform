@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String          @id @default(cuid())
+  email       String          @unique
+  name        String
+  password    String
+  avatar      String?
+  createdAt   DateTime        @default(now())
+  memberships ChannelMember[]
+  messages    Message[]
+  sentDMs     DirectMessage[] @relation("SentDMs")
+  receivedDMs DirectMessage[] @relation("ReceivedDMs")
+}
+
+model Channel {
+  id          String          @id @default(cuid())
+  name        String          @unique
+  description String?
+  isPrivate   Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  members     ChannelMember[]
+  messages    Message[]
+}
+
+model ChannelMember {
+  id        String   @id @default(cuid())
+  userId    String
+  channelId String
+  joinedAt  DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, channelId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  content   String
+  userId    String
+  channelId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+}
+
+model DirectMessage {
+  id        String   @id @default(cuid())
+  content   String
+  fromId    String
+  toId      String
+  createdAt DateTime @default(now())
+  from      User     @relation("SentDMs", fields: [fromId], references: [id])
+  to        User     @relation("ReceivedDMs", fields: [toId], references: [id])
+}
